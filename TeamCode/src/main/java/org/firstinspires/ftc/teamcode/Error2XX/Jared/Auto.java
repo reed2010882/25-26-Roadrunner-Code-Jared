@@ -77,6 +77,7 @@ public class Auto extends LinearOpMode {
 
     double shootAngle = Math.toRadians(315);
     double intakeAngle = Math.toRadians(90);
+    Pose2d endpos = new Pose2d(0,45,Math.toRadians(270));
 
             //pos 1
 
@@ -223,22 +224,7 @@ public class Auto extends LinearOpMode {
     }
 
 
-//    public void shootBall(int pos){
-//        if (pos == 0){
-//            circle.ZERO();
-//        } else if (pos == 1) {
-//            circle.ONE();
-//        } else if (pos == 2) {
-//            circle.TWO();
-//        } else if (pos == 3) {
-//            circle.THREE();
-//        }
-//        witsec(.7);
-//        shooter.setPosition(1);
-//        witsec(.370);
-//        shooter.setPosition(0);
-//        witsec(.250);
-//    }
+
 
     public Action shootBall(int pos) {
         return new SequentialAction(
@@ -302,7 +288,7 @@ public class Auto extends LinearOpMode {
                                 witsec(1.5),
                                 vortex.ON()
                         ),
-                        drive.actionBuilder(shootPose)
+                        drive.actionBuilder(drive.localizer.getPose())
                                 .splineToLinearHeading(pose1,Math.toRadians(0))
                                 .strafeToLinearHeading(pose1a.position,pose1.heading)
                                 .build()
@@ -322,7 +308,7 @@ public class Auto extends LinearOpMode {
                                 flywheels.ON()
 
                         ),
-                        drive.actionBuilder(pose1a)
+                        drive.actionBuilder(drive.localizer.getPose())
                                 .splineToLinearHeading(shootPose,shootAngle)
                                 .build()
 
@@ -426,7 +412,13 @@ public class Auto extends LinearOpMode {
                         flywheels.OFF()
                 )
         );
-        //Guide
+        //Guide: End off the shoot line
+        Actions.runBlocking(
+                drive.actionBuilder(drive.localizer.getPose())
+                        .splineToLinearHeading(endpos,Math.toRadians(90))
+                        .build()
+
+        );
     }
 
 
@@ -439,141 +431,172 @@ public class Auto extends LinearOpMode {
 
     private void PGP() throws InterruptedException {
         raiseLock();
-        servo.setPosition(position(0));
+
         //{
-        //TODO- go to shooting position
-        spinFlywheels();
+        //Todo: Shoot Preload
+        //Guide: PreLoad Move to shoot line
         Actions.runBlocking(
-                drive.actionBuilder(startPose)
-                        .splineToLinearHeading(shootPose,Math.toRadians(270))
-                        .build()
+                new ParallelAction(
+                        flywheels.ON(),
+                        drive.actionBuilder(startPose)
+                                .splineToLinearHeading(shootPose, Math.toRadians(270))
+                                .build()
+
+                )
         );
-        shootBall(0);    //
-
-        shootBall(1);    //
-        sleep(200);
-        shootBall(2);   //
-
-        stopFlywheels();
-
-//}
-
-        // TODO! grabs first row                pickup 1-3 = green  0-2 = purple
-        //Drive to pickup
+        //Guide: PreLoad Shoot
         Actions.runBlocking(
-                drive.actionBuilder(shootPose)
-                        .splineToLinearHeading(pose1,Math.toRadians(0))
-                        .build()
+                new SequentialAction(
+                        shootBall(1),
+                        shootBall(2),
+                        shootBall(3),
+                        circle.INTAKE_ONE()
+                )
         );
-
-        //activate intake
-        Intake(1);
-        servo.setPosition(position(0));     //2 is p
-        //pickup first ball
-        Actions.runBlocking(drive.actionBuilder(pose1)
-                .lineToX(36)
-                .build());
-        sleep(intakeTime);
-
-        //pickup 2 and 3
-        servo.setPosition(position(1));     //3 is p
-
-        Actions.runBlocking(drive.actionBuilder(new Pose2d(36,-12,0))
-                .lineToX(42)
-                .build());
-        sleep(intakeTime);
-        servo.setPosition(position(2));       // 0 is g
-
-
-
-
-//TODO ---------------------------------------------------------------------
-
-        //TODO- go to shooting position
+        //Todo:Pickup and shoot row 1
+        //Guide: Row 1 Pick Up
         Actions.runBlocking(
-                drive.actionBuilder(new Pose2d(42,-12,intakeAngle))
-                        .splineToLinearHeading(shootPose,Math.toRadians(180))
-                        .build()
+                new ParallelAction(
+                        flywheels.OFF(),
+                        new SequentialAction(
+                                witsec(1.5),
+                                vortex.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(pose1,Math.toRadians(0))
+                                .strafeToLinearHeading(pose1a.position,pose1.heading)
+                                .build()
+
+                )
         );
-        Intake(0);
-        spinFlywheels();
-        sleep(800);
-
-        shootBall(2);    // p
-
-        shootBall(0);    // p
-
-        shootBall(3);   // g
-        sleep(100);
-
-        stopFlywheels();
-        Intake(1);
-
-//}
-
-        // TODO! grabs second row                pickup 1-3 = green  0-2 = purple
-
+        //Guide: Row One Move to shoot line and Sort
         Actions.runBlocking(
-                drive.actionBuilder( (shootPose))
-                        .splineToLinearHeading(new Pose2d(24,0,(Math.toRadians(180))),Math.toRadians(180))
+                new ParallelAction(
+                        new SequentialAction(
+                                circle.INTAKE_TWO(),
+                                witsec(.25),
+                                circle.INTAKE_THREE(),
+                                witsec(1),
+                                vortex.OFF(),
+                                witsec(1.5),
+                                flywheels.ON()
+
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(shootPose,shootAngle)
+                                .build()
+
+
+
+                )
+
+        );
+        //Guide: Row 1 Shoot
+        Actions.runBlocking(
+                new SequentialAction(
+                        shootBall(1),
+                        shootBall(2),
+                        shootBall(3),
+                        flywheels.OFF()
+                )
+        );
+        //Todo:Pickup and shoot row 2
+        //Guide: Row 2 Pick Up
+        Actions.runBlocking(
+                new ParallelAction(
+                        new SequentialAction(
+                                witsec(1),
+                                circle.INTAKE_ONE(),
+                                witsec(3),
+                                vortex.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(pose2,Math.toRadians(90))
+                                .strafeToLinearHeading(pose2a.position,pose2.heading)
+                                .build()
+                )
+
+        );
+        //Guide: Row 2 shoot line move and sorting
+        Actions.runBlocking(
+                new ParallelAction(
+                        new SequentialAction(
+                                circle.INTAKE_TWO(),
+                                witsec(.25),
+                                circle.INTAKE_THREE(),
+                                witsec(1),
+                                vortex.OFF(),
+                                witsec(1.5),
+                                flywheels.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(shootPose,Math.toRadians(180))
+                                .build()
+                )
+
+        );
+        //Guide: Row 2 Shoot
+        Actions.runBlocking(
+                new SequentialAction(
+                        shootBall(1),
+                        shootBall(2),
+                        shootBall(3),
+                        flywheels.OFF()
+                )
+        );
+        //Todo:Pickup and shoot row 3
+        //Guide: ROW 3 Pick Up
+        Actions.runBlocking(
+                new ParallelAction(
+                        new SequentialAction(
+                                witsec(1),
+                                circle.INTAKE_ONE(),
+                                witsec(2),
+                                vortex.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(pose3,Math.toRadians(90))
+                                .strafeToLinearHeading(pose3a.position,pose3.heading)
+                                .build()
+                )
+
+        );
+        //Guide: Row 3 Move to shoot line and Sort
+        Actions.runBlocking(
+                new ParallelAction(
+                        new SequentialAction(
+                                circle.INTAKE_TWO(),
+                                witsec(.25),
+                                circle.INTAKE_THREE(),
+                                witsec(1),
+                                vortex.OFF(),
+                                witsec(1.5),
+                                flywheels.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(shootPose,Math.toRadians(180))
+                                .build()
+                )
+
+        );
+        //Guide: Row 3 Shoot
+        Actions.runBlocking(
+                new SequentialAction(
+                        shootBall(1),
+                        shootBall(2),
+                        shootBall(3),
+                        flywheels.OFF()
+                )
+        );
+        //Todo:End off the shoot line
+        //Guide: End off the shoot line
+        Actions.runBlocking(
+                drive.actionBuilder(drive.localizer.getPose())
+                        .splineToLinearHeading(endpos,Math.toRadians(90))
                         .build()
+
         );
 
-//        //Drive to pickup
-//        Actions.runBlocking(
-//                drive.actionBuilder(shootPose)
-//                        .splineToLinearHeading(pose2,Math.toRadians(0))
-//                        .build()
-//        );
-//
-//        //activate intake
-//        servo.setPosition(position(0));
-//        //pickup first ball
-//        Actions.runBlocking(drive.actionBuilder(pose2)
-//                .lineToX(36)
-//                .build());
-//        sleep(intakeTime);
-//
-//
-//        servo.setPosition(position(1));
-//        Actions.runBlocking(drive.actionBuilder(new Pose2d(36, 17, intakeAngle))
-//                .lineToX(40)
-//                .build());
-//        sleep(intakeTime);
-//        servo.setPosition(position(2));
-//
-////Intake(0);
-//
-//
-//
-//
-//        //TODO ---------------------------------------------------------------------
-//
-//        //TODO- go to shooting position
-//        Actions.runBlocking(
-//                drive.actionBuilder(new Pose2d(40,17,intakeAngle))
-//                        .splineToLinearHeading(shootPose,Math.toRadians(215))
-//                        .build()
-//        );
-//        Intake(0);
-//        spinFlywheels();
-//        sleep(400);
-//
-//        shootBall(2);    //p
-//
-//        shootBall(3);    //p
-//
-//        shootBall(0);   //g
-//
-//        stopFlywheels();
-//
-//        Actions.runBlocking(
-//                drive.actionBuilder(shootPose)
-//                        .strafeTo(new Vector2d(12,0))
-//                        .build()
-//        );
-//
-////}
     }
 
 
@@ -586,148 +609,169 @@ public class Auto extends LinearOpMode {
 
     private void PPG() throws InterruptedException {
         raiseLock();
-        servo.setPosition(position(0));
-        //{
-        //TODO- go to shooting position
-        spinFlywheels();
+
+        //Todo: Shoot Preload
+        //Guide: PreLoad Move to shoot line
         Actions.runBlocking(
-                drive.actionBuilder(startPose)
-                        .splineToLinearHeading(shootPose,Math.toRadians(270))
-                        .build()
+                new ParallelAction(
+                        flywheels.ON(),
+                        drive.actionBuilder(startPose)
+                                .splineToLinearHeading(shootPose, Math.toRadians(270))
+                                .build()
+
+                )
         );
-        shootBall(0);    //
-
-        shootBall(2);    //
-        sleep(200);
-        shootBall(1);   //
-
-        stopFlywheels();
-
-//}
-
-        // TODO! grabs first row                pickup 1-3 = green  0-2 = purple
-        //Drive to pickup
+        //Guide: PreLoad Shoot
         Actions.runBlocking(
-                drive.actionBuilder(shootPose)
-                        .splineToLinearHeading(pose1,Math.toRadians(0))
-                        .build()
+                new SequentialAction(
+                        shootBall(1),
+                        shootBall(2),
+                        shootBall(3),
+                        circle.INTAKE_ONE()
+                )
         );
-
-        //activate intake
-        Intake(1);
-        servo.setPosition(position(0));     //2 is p
-        //pickup first ball
-        Actions.runBlocking(drive.actionBuilder(pose1)
-                .lineToX(36)
-                .build());
-        sleep(intakeTime);
-
-        //pickup 2 and 3
-        servo.setPosition(position(1));     //3 is p
-
-        Actions.runBlocking(drive.actionBuilder(new Pose2d(36,-12,0))
-                .lineToX(42)
-                .build());
-        sleep(intakeTime);
-        servo.setPosition(position(2));       // 0 is g
-
-
-
-
-//TODO ---------------------------------------------------------------------
-
-        //TODO- go to shooting position
+        //Todo:Pickup and shoot row 1
+        //Guide: Row 1 Pick Up
         Actions.runBlocking(
-                drive.actionBuilder(new Pose2d(42,-12,intakeAngle))
-                        .splineToLinearHeading(shootPose,Math.toRadians(180))
-                        .build()
+                new ParallelAction(
+                        flywheels.OFF(),
+                        new SequentialAction(
+                                witsec(1.5),
+                                vortex.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(pose1,Math.toRadians(0))
+                                .strafeToLinearHeading(pose1a.position,pose1.heading)
+                                .build()
+
+                )
         );
-        Intake(0);
-        spinFlywheels();
-        sleep(800);
-
-        shootBall(2);    // p
-
-        shootBall(3);    // p
-
-        shootBall(0);   // h
-        sleep(100);
-
-        stopFlywheels();
-        Intake(1);
-
-//}
-
-        // TODO! grabs second row                pickup 1-3 = green  0-2 = purple
-
+        //Guide: Row One Move to shoot line and Sort
         Actions.runBlocking(
-                drive.actionBuilder( (shootPose))
-                        .splineToLinearHeading(new Pose2d(24,0,(Math.toRadians(180))),Math.toRadians(180))
-                        .build()
-        );
-//        //Drive to pickup
-//        Actions.runBlocking(
-//                drive.actionBuilder(shootPose)
-//                        .splineToLinearHeading(pose2,Math.toRadians(0))
-//                        .build()
-//        );
-//
-//        //activate intake
-//        servo.setPosition(position(0));
-//        //pickup first ball
-//        Actions.runBlocking(drive.actionBuilder(pose2)
-//                .lineToX(36)
-//                .build());
-//        sleep(intakeTime);
-//
-//
-//        servo.setPosition(position(1));
-//        Actions.runBlocking(drive.actionBuilder(new Pose2d(36, 17, intakeAngle))
-//                .lineToX(40)
-//                .build());
-//        sleep(intakeTime);
-//        servo.setPosition(position(2));
-//
-////Intake(0);
-//
-//
-//
-//
-//        //TODO ---------------------------------------------------------------------
-//
-//        //TODO- go to shooting position
-//        Actions.runBlocking(
-//                drive.actionBuilder(new Pose2d(40,17,intakeAngle))
-//                        .splineToLinearHeading(shootPose,Math.toRadians(180))
-//                        .build()
-//        );
-//        Intake(0);
-//        spinFlywheels();
-//        sleep(400);
-//
-//        shootBall(0);    //green
-//
-//        shootBall(2);    //purple
-//
-//        shootBall(3);   //purple
-//
-//        stopFlywheels();
-//
-//        Actions.runBlocking(
-//                drive.actionBuilder(shootPose)
-//                        .strafeTo(new Vector2d(12,0))
-//                        .build()
-//        );
+                new ParallelAction(
+                        new SequentialAction(
+                                circle.INTAKE_TWO(),
+                                witsec(.25),
+                                circle.INTAKE_THREE(),
+                                witsec(1),
+                                vortex.OFF(),
+                                witsec(1.5),
+                                flywheels.ON()
 
-//}
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(shootPose,shootAngle)
+                                .build()
+
+
+
+                )
+
+        );
+        //Guide: Row 1 Shoot
+        Actions.runBlocking(
+                new SequentialAction(
+                        shootBall(1),
+                        shootBall(2),
+                        shootBall(3),
+                        flywheels.OFF()
+                )
+        );
+        //Todo:Pickup and shoot row 2
+        //Guide: Row 2 Pick Up
+        Actions.runBlocking(
+                new ParallelAction(
+                        new SequentialAction(
+                                witsec(1),
+                                circle.INTAKE_ONE(),
+                                witsec(3),
+                                vortex.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(pose2,Math.toRadians(90))
+                                .strafeToLinearHeading(pose2a.position,pose2.heading)
+                                .build()
+                )
+
+        );
+        //Guide: Row 2 shoot line move and sorting
+        Actions.runBlocking(
+                new ParallelAction(
+                        new SequentialAction(
+                                circle.INTAKE_TWO(),
+                                witsec(.25),
+                                circle.INTAKE_THREE(),
+                                witsec(1),
+                                vortex.OFF(),
+                                witsec(1.5),
+                                flywheels.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(shootPose,Math.toRadians(180))
+                                .build()
+                )
+
+        );
+        //Guide: Row 2 Shoot
+        Actions.runBlocking(
+                new SequentialAction(
+                        shootBall(1),
+                        shootBall(2),
+                        shootBall(3),
+                        flywheels.OFF()
+                )
+        );
+        //Todo:Pickup and shoot row 3
+        //Guide: ROW 3 Pick Up
+        Actions.runBlocking(
+                new ParallelAction(
+                        new SequentialAction(
+                                witsec(1),
+                                circle.INTAKE_ONE(),
+                                witsec(2),
+                                vortex.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(pose3,Math.toRadians(90))
+                                .strafeToLinearHeading(pose3a.position,pose3.heading)
+                                .build()
+                )
+
+        );
+        //Guide: Row 3 Move to shoot line and Sort
+        Actions.runBlocking(
+                new ParallelAction(
+                        new SequentialAction(
+                                circle.INTAKE_TWO(),
+                                witsec(.25),
+                                circle.INTAKE_THREE(),
+                                witsec(1),
+                                vortex.OFF(),
+                                witsec(1.5),
+                                flywheels.ON()
+                        ),
+                        drive.actionBuilder(drive.localizer.getPose())
+                                .splineToLinearHeading(shootPose,Math.toRadians(180))
+                                .build()
+                )
+
+        );
+        //Guide: Row 3 Shoot
+        Actions.runBlocking(
+                new SequentialAction(
+                        shootBall(1),
+                        shootBall(2),
+                        shootBall(3),
+                        flywheels.OFF()
+                )
+        );
+        //Todo:End off the shoot line
+        //Guide: End off the shoot line
+        Actions.runBlocking(
+                drive.actionBuilder(drive.localizer.getPose())
+                        .splineToLinearHeading(endpos,Math.toRadians(90))
+                        .build()
+
+        );
     }
-
-
-
-
-
-
-
-
-
 }
