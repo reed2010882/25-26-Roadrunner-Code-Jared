@@ -61,21 +61,22 @@ public class Auto extends LinearOpMode {
 //    Pose2d startPose = new Pose2d(9, (70.5-9), Math.toRadians(270)); //141 field
     Pose2d startPose = new Pose2d(60, 12, Math.toRadians(180));
     Vector2d shootVect = new Vector2d(12,-12);
-    Pose2d shootPose = new Pose2d(55,10,Math.toRadians(160));
+    Pose2d shootPose = new Pose2d(55,10,Math.toRadians(165));
+    Pose2d shootPoseClose = new Pose2d(-20,20,Math.toRadians(140));
 
     Vector2d row1 = new Vector2d(28, -12);
-    Pose2d pose1 = new Pose2d(35,33,Math.toRadians(90));
-    Pose2d pose1a = new Pose2d(35,33  + intakeDepth,Math.toRadians(90));
+    Pose2d pose1 = new Pose2d(35,31,Math.toRadians(90));
+    Pose2d pose1a = new Pose2d(35,31  + intakeDepth,Math.toRadians(90));
 
     Vector2d row2 = new Vector2d(28, 20);
-    Pose2d pose2 = new Pose2d(12,33, Math.toRadians(90));
-    Pose2d pose2a = new Pose2d(12,33  + intakeDepth,Math.toRadians(90));
+    Pose2d pose2 = new Pose2d(12,31, Math.toRadians(90));
+    Pose2d pose2a = new Pose2d(12,31  + intakeDepth,Math.toRadians(90));
 
     Vector2d row3 = new Vector2d(30, 36);
-    Pose2d pose3 = new Pose2d(-10,33,Math.toRadians(90));
-    Pose2d pose3a = new Pose2d(-10,33  + intakeDepth,Math.toRadians(90));
+    Pose2d pose3 = new Pose2d(-10,31,Math.toRadians(90));
+    Pose2d pose3a = new Pose2d(-10,31  + intakeDepth,Math.toRadians(90));
 
-    double shootAngle = Math.toRadians(315);
+    double shootAngle = Math.toRadians(310);
     double intakeAngle = Math.toRadians(90);
     Pose2d endpos = new Pose2d(0,45,Math.toRadians(270));
 
@@ -142,7 +143,7 @@ public class Auto extends LinearOpMode {
 
              // pos 1
         circle = new Circle(hardwareMap);
-
+        circle.calibrate();
         Actions.runBlocking(circle.ONE());
         waitForStart();
 
@@ -312,8 +313,6 @@ public class Auto extends LinearOpMode {
                                 .splineToLinearHeading(shootPose,shootAngle)
                                 .build()
 
-
-
                 )
 
         );
@@ -355,7 +354,7 @@ public class Auto extends LinearOpMode {
                                 flywheels.ON()
                         ),
                         drive.actionBuilder(drive.localizer.getPose())
-                                .splineToLinearHeading(shootPose,Math.toRadians(180))
+                                .splineToLinearHeading(shootPoseClose,Math.toRadians(180))
                                 .build()
                 )
 
@@ -398,7 +397,7 @@ public class Auto extends LinearOpMode {
                                 flywheels.ON()
                         ),
                         drive.actionBuilder(drive.localizer.getPose())
-                                .splineToLinearHeading(shootPose,Math.toRadians(180))
+                                .splineToLinearHeading(shootPoseClose,Math.toRadians(180))
                                 .build()
                 )
 
